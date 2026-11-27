@@ -1,0 +1,21 @@
+[package]
+name = "term-graphics"
+version = "0.1.0"
+edition = "2024"
+description = "Terminal image rendering parts shared by the rs-games terminal games"
+license = "MIT"
+repository = "https://github.com/akitenkrad/rs-term-graphics"
+
+[lib]
+name = "term_graphics"
+
+[features]
+default = []
+clap = ["dep:clap"]
+
+[dependencies]
+clap = { version = "4", features = ["derive"], optional = true }
+ratatui = "0.30"
+ratatui-image = { version = "11.1.0", default-features = false, features = ["crossterm"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
