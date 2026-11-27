@@ -16,19 +16,24 @@ use ratatui_image::picker::{Capability, Picker, ProtocolType};
 pub const QUERY_TIMEOUT: Duration = Duration::from_secs(2);
 
 /// The image protocol the user asked for (`--graphics`). With the `clap` feature it derives `clap::ValueEnum`.
+///
+/// - `Auto`: query the terminal and pick the best protocol (off inside tmux/screen).
+/// - `Kitty`: the kitty graphics protocol.
+/// - `Sixel`: sixel.
+/// - `Iterm2`: the iTerm2 inline image protocol.
+/// - `Off`: never draw images.
+///
+/// The variants carry plain comments, not doc comments: clap turns variant doc comments into
+/// per-value help, which would make every game's `--help` list a description for each value.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "clap", derive(clap::ValueEnum))]
+#[allow(missing_docs)]
 pub enum GraphicsPreference {
     #[default]
-    /// Query the terminal and pick the best protocol (off inside tmux/screen).
     Auto,
-    /// Use the kitty graphics protocol.
     Kitty,
-    /// Use sixel.
     Sixel,
-    /// Use the iTerm2 inline image protocol.
     Iterm2,
-    /// Never draw images.
     Off,
 }
 
@@ -647,5 +652,15 @@ mod tests {
         use clap::ValueEnum;
         assert_eq!(GraphicsPreference::from_str("iterm2", false), Ok(GraphicsPreference::Iterm2));
         assert_eq!(GraphicsPreference::value_variants().len(), 5);
+    }
+
+    #[cfg(feature = "clap")]
+    #[test]
+    fn preference_values_carry_no_help_text() {
+        use clap::ValueEnum;
+        for value in GraphicsPreference::value_variants() {
+            let possible = value.to_possible_value().expect("every variant is a possible value");
+            assert!(possible.get_help().is_none(), "{} has help text", possible.get_name());
+        }
     }
 }
