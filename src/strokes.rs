@@ -3,7 +3,7 @@
 //! 1 字を «単位正方形の中の折れ線と円弧» で定義し，`tiny-skia` の丸い端の線で描く．
 //! 座標は左上が `(0, 0)`，右下が `(1, 1)` で，y は下向き．角度は度で，0° が右，90° が下（時計回り）．
 //! 字を足すときは [`glyph`] に 1 行足す（幅が標準と違う字は [`glyph_aspect`] にも）．
-//! 持っている字は数字 0〜9 と，タイトルロゴに要る英大文字 F・I・O・T・C・A・E．
+//! 持っている字は数字 0〜9 と，タイトルロゴに要る英大文字 F・I・O・T・C・A・E・N・M．
 //! ゲームのロゴに要る字は，ここに足していく（字形は各ゲームでなくこの crate が持つ）．
 
 use tiny_skia::{Color, LineCap, LineJoin, Paint, PathBuilder, Pixmap, Stroke, Transform};
@@ -136,6 +136,9 @@ const LETTER_E: &[GlyphStroke] = &[
     Polyline(&[(0.95, 0.0), (0.0, 0.0), (0.0, 1.0), (0.95, 1.0)]),
     Polyline(&[(0.0, 0.5), (0.8, 0.5)]),
 ];
+const LETTER_N: &[GlyphStroke] = &[Polyline(&[(0.0, 1.0), (0.0, 0.0), (1.0, 1.0), (1.0, 0.0)])];
+/// M は中央の谷を下半分より少し上（0.62）で止め，N と形が分かれるようにする．
+const LETTER_M: &[GlyphStroke] = &[Polyline(&[(0.0, 1.0), (0.0, 0.0), (0.5, 0.62), (1.0, 0.0), (1.0, 1.0)])];
 
 /// 字形を返す．持っていない字は `None`．
 pub fn glyph(character: char) -> Option<&'static [GlyphStroke]> {
@@ -157,6 +160,8 @@ pub fn glyph(character: char) -> Option<&'static [GlyphStroke]> {
         'C' => LETTER_C,
         'A' => LETTER_A,
         'E' => LETTER_E,
+        'N' => LETTER_N,
+        'M' => LETTER_M,
         _ => return None,
     })
 }
@@ -266,7 +271,7 @@ mod tests {
     use super::*;
 
     /// タイトルロゴに要る英大文字．
-    const LETTERS: [char; 7] = ['F', 'I', 'O', 'T', 'C', 'A', 'E'];
+    const LETTERS: [char; 9] = ['F', 'I', 'O', 'T', 'C', 'A', 'E', 'N', 'M'];
 
     fn draw_alone(character: char) -> Pixmap {
         let mut pixmap = Pixmap::new(48, 40).unwrap();
@@ -294,6 +299,18 @@ mod tests {
         assert_ne!(draw_alone('O').data(), draw_alone('0').data(), "O and 0 look the same");
         assert!(glyph_aspect('O') > glyph_aspect('0') + 0.3, "O is not rounder than 0");
         assert!(glyph('B').is_none());
+    }
+
+    #[test]
+    fn n_and_m_draw_pixels_and_differ() {
+        for letter in ['N', 'M'] {
+            assert!(glyph(letter).is_some(), "missing glyph {letter}");
+            let inked = draw_alone(letter).pixels().iter().filter(|pixel| pixel.alpha() > 0).count();
+            assert!(inked > 20, "letter {letter} drew {inked} pixels");
+        }
+        assert_ne!(draw_alone('N').data(), draw_alone('M').data(), "N and M look the same");
+        assert_eq!(glyph_aspect('N'), GLYPH_ASPECT);
+        assert_eq!(glyph_aspect('M'), GLYPH_ASPECT);
     }
 
     #[test]
