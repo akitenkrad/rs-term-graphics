@@ -3,7 +3,7 @@
 //! 1 字を «単位正方形の中の折れ線と円弧» で定義し，`tiny-skia` の丸い端の線で描く．
 //! 座標は左上が `(0, 0)`，右下が `(1, 1)` で，y は下向き．角度は度で，0° が右，90° が下（時計回り）．
 //! 字を足すときは [`glyph`] に 1 行足す（幅が標準と違う字は [`glyph_aspect`] にも）．
-//! 持っている字は数字 0〜9 と，タイトルロゴに要る英大文字 F・I・O・T・C・A・E・N・M・R・U．
+//! 持っている字は数字 0〜9 と，タイトルロゴに要る英大文字 F・I・O・T・C・A・E・N・M・R・U・G・K．
 //! ゲームのロゴに要る字は，ここに足していく（字形は各ゲームでなくこの crate が持つ）．
 
 use tiny_skia::{Color, LineCap, LineJoin, Paint, PathBuilder, Pixmap, Stroke, Transform};
@@ -163,6 +163,24 @@ const LETTER_U: &[GlyphStroke] = &[
     Polyline(&[(1.0, 0.5), (1.0, 0.0)]),
 ];
 
+/// G は右上（315°）から左回りに右の中央（0°）までの円弧に，右の中央から内へ入る横棒を足す．
+/// 右上だけが開き，横棒があるので C・O と分かれる．
+const LETTER_G: &[GlyphStroke] = &[
+    Arc {
+        center: (0.5, 0.5),
+        radius: 0.5,
+        start: 315.0,
+        sweep: -315.0,
+    },
+    Polyline(&[(1.0, 0.5), (0.55, 0.5)]),
+];
+/// K は縦棒と，中央より少し上で縦棒に付く «<» の 2 本．斜めの線が縦棒に触れるので N と分かれる．
+const LETTER_K: &[GlyphStroke] = &[
+    Polyline(&[(0.0, 0.0), (0.0, 1.0)]),
+    Polyline(&[(0.95, 0.0), (0.0, 0.6)]),
+    Polyline(&[(0.32, 0.4), (1.0, 1.0)]),
+];
+
 /// 字形を返す．持っていない字は `None`．
 pub fn glyph(character: char) -> Option<&'static [GlyphStroke]> {
     Some(match character {
@@ -187,6 +205,8 @@ pub fn glyph(character: char) -> Option<&'static [GlyphStroke]> {
         'M' => LETTER_M,
         'R' => LETTER_R,
         'U' => LETTER_U,
+        'G' => LETTER_G,
+        'K' => LETTER_K,
         _ => return None,
     })
 }
@@ -296,7 +316,7 @@ mod tests {
     use super::*;
 
     /// タイトルロゴに要る英大文字．
-    const LETTERS: [char; 11] = ['F', 'I', 'O', 'T', 'C', 'A', 'E', 'N', 'M', 'R', 'U'];
+    const LETTERS: [char; 13] = ['F', 'I', 'O', 'T', 'C', 'A', 'E', 'N', 'M', 'R', 'U', 'G', 'K'];
 
     fn draw_alone(character: char) -> Pixmap {
         let mut pixmap = Pixmap::new(48, 40).unwrap();
@@ -359,6 +379,30 @@ mod tests {
         }
         // R は縦棒と横棒を持つ F・E と，U は丸い O・C と取り違えない程度に画素が違う．
         for (letter, similar) in [('R', 'F'), ('R', 'E'), ('R', 'N'), ('U', 'O'), ('U', 'C'), ('U', 'N')] {
+            let differing = differing_pixels(letter, similar);
+            assert!(differing > 40, "{letter} and {similar} differ in only {differing} pixels");
+        }
+    }
+
+    #[test]
+    fn g_and_k_draw_pixels_and_differ_from_similar_letters() {
+        for letter in ['G', 'K'] {
+            assert!(glyph(letter).is_some(), "missing glyph {letter}");
+            let inked = draw_alone(letter).pixels().iter().filter(|pixel| pixel.alpha() > 0).count();
+            assert!(inked > 20, "letter {letter} drew {inked} pixels");
+            assert_eq!(glyph_aspect(letter), GLYPH_ASPECT);
+        }
+        // G は丸い C・O と，K は斜めの線を持つ N・M・R や縦棒の F・E と取り違えない程度に画素が違う．
+        for (letter, similar) in [
+            ('G', 'C'),
+            ('G', 'O'),
+            ('G', 'U'),
+            ('K', 'N'),
+            ('K', 'M'),
+            ('K', 'R'),
+            ('K', 'F'),
+            ('K', 'E'),
+        ] {
             let differing = differing_pixels(letter, similar);
             assert!(differing > 40, "{letter} and {similar} differ in only {differing} pixels");
         }
