@@ -3,7 +3,7 @@
 //! 1 字を «単位正方形の中の折れ線と円弧» で定義し，`tiny-skia` の丸い端の線で描く．
 //! 座標は左上が `(0, 0)`，右下が `(1, 1)` で，y は下向き．角度は度で，0° が右，90° が下（時計回り）．
 //! 字を足すときは [`glyph`] に 1 行足す（幅が標準と違う字は [`glyph_aspect`] にも）．
-//! 持っている字は数字 0〜9 と，タイトルロゴに要る英大文字 F・I・O・T・C・A・E・N・M．
+//! 持っている字は数字 0〜9 と，タイトルロゴに要る英大文字 F・I・O・T・C・A・E・N・M・R・U．
 //! ゲームのロゴに要る字は，ここに足していく（字形は各ゲームでなくこの crate が持つ）．
 
 use tiny_skia::{Color, LineCap, LineJoin, Paint, PathBuilder, Pixmap, Stroke, Transform};
@@ -139,6 +139,29 @@ const LETTER_E: &[GlyphStroke] = &[
 const LETTER_N: &[GlyphStroke] = &[Polyline(&[(0.0, 1.0), (0.0, 0.0), (1.0, 1.0), (1.0, 0.0)])];
 /// M は中央の谷を下半分より少し上（0.62）で止め，N と形が分かれるようにする．
 const LETTER_M: &[GlyphStroke] = &[Polyline(&[(0.0, 1.0), (0.0, 0.0), (0.5, 0.62), (1.0, 0.0), (1.0, 1.0)])];
+/// R は縦棒と上半分の膨らみ（円弧）に，膨らみの付け根から右下へ伸びる脚を足す．
+const LETTER_R: &[GlyphStroke] = &[
+    Polyline(&[(0.0, 1.0), (0.0, 0.0), (0.7, 0.0)]),
+    Arc {
+        center: (0.7, 0.25),
+        radius: 0.25,
+        start: 270.0,
+        sweep: 180.0,
+    },
+    Polyline(&[(0.7, 0.5), (0.0, 0.5)]),
+    Polyline(&[(0.5, 0.5), (1.0, 1.0)]),
+];
+/// U は左右の縦棒を下半分の円弧でつなぐ．上が開いているので O と分かれる．
+const LETTER_U: &[GlyphStroke] = &[
+    Polyline(&[(0.0, 0.0), (0.0, 0.5)]),
+    Arc {
+        center: (0.5, 0.5),
+        radius: 0.5,
+        start: 180.0,
+        sweep: -180.0,
+    },
+    Polyline(&[(1.0, 0.5), (1.0, 0.0)]),
+];
 
 /// 字形を返す．持っていない字は `None`．
 pub fn glyph(character: char) -> Option<&'static [GlyphStroke]> {
@@ -162,6 +185,8 @@ pub fn glyph(character: char) -> Option<&'static [GlyphStroke]> {
         'E' => LETTER_E,
         'N' => LETTER_N,
         'M' => LETTER_M,
+        'R' => LETTER_R,
+        'U' => LETTER_U,
         _ => return None,
     })
 }
@@ -271,7 +296,7 @@ mod tests {
     use super::*;
 
     /// タイトルロゴに要る英大文字．
-    const LETTERS: [char; 9] = ['F', 'I', 'O', 'T', 'C', 'A', 'E', 'N', 'M'];
+    const LETTERS: [char; 11] = ['F', 'I', 'O', 'T', 'C', 'A', 'E', 'N', 'M', 'R', 'U'];
 
     fn draw_alone(character: char) -> Pixmap {
         let mut pixmap = Pixmap::new(48, 40).unwrap();
@@ -299,6 +324,7 @@ mod tests {
         assert_ne!(draw_alone('O').data(), draw_alone('0').data(), "O and 0 look the same");
         assert!(glyph_aspect('O') > glyph_aspect('0') + 0.3, "O is not rounder than 0");
         assert!(glyph('B').is_none());
+        assert!(glyph('P').is_none());
     }
 
     #[test]
@@ -311,6 +337,31 @@ mod tests {
         assert_ne!(draw_alone('N').data(), draw_alone('M').data(), "N and M look the same");
         assert_eq!(glyph_aspect('N'), GLYPH_ASPECT);
         assert_eq!(glyph_aspect('M'), GLYPH_ASPECT);
+    }
+
+    /// 2 つの字の画像で，片方だけが描いた画素（不透明度の差が大きい画素）の数．
+    fn differing_pixels(a: char, b: char) -> usize {
+        let (a, b) = (draw_alone(a), draw_alone(b));
+        a.pixels()
+            .iter()
+            .zip(b.pixels())
+            .filter(|(x, y)| (i16::from(x.alpha()) - i16::from(y.alpha())).abs() > 128)
+            .count()
+    }
+
+    #[test]
+    fn r_and_u_draw_pixels_and_differ_from_similar_letters() {
+        for letter in ['R', 'U'] {
+            assert!(glyph(letter).is_some(), "missing glyph {letter}");
+            let inked = draw_alone(letter).pixels().iter().filter(|pixel| pixel.alpha() > 0).count();
+            assert!(inked > 20, "letter {letter} drew {inked} pixels");
+            assert_eq!(glyph_aspect(letter), GLYPH_ASPECT);
+        }
+        // R は縦棒と横棒を持つ F・E と，U は丸い O・C と取り違えない程度に画素が違う．
+        for (letter, similar) in [('R', 'F'), ('R', 'E'), ('R', 'N'), ('U', 'O'), ('U', 'C'), ('U', 'N')] {
+            let differing = differing_pixels(letter, similar);
+            assert!(differing > 40, "{letter} and {similar} differ in only {differing} pixels");
+        }
     }
 
     #[test]

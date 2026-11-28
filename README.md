@@ -15,7 +15,7 @@ in its own languages. Colours and game-specific pictures (boards, logos, bands) 
 |---|---|
 | `graphics` | Image protocol detection (`GraphicsPreference`, `GraphicsMode`, `decide_graphics`, `detect_stdio`): kitty / sixel / iTerm2 / off, tmux and screen, non-terminals, unanswered queries, the cell size in pixels (`update_cell_pixels` after a resize), and a test image (`make_demo_image`). |
 | `terminal` | `init_terminal`, `TerminalGuard`, the panic hook and the kitty-aware teardown (delete kitty images on the alternate screen, then leave it, then leave raw mode). `terminal::run` wraps init, detection and teardown around an event loop. |
-| `strokes` | A built-in stroke font (digits 0-9 and F, I, O, T, C, A, E, N, M) drawn with `tiny-skia`. Letters a game logo needs are added here. |
+| `strokes` | A built-in stroke font (digits 0-9 and F, I, O, T, C, A, E, N, M, R, U) drawn with `tiny-skia`. Letters a game logo needs are added here. |
 | `image_cache` | `ImageCache<K>`: reuse of built image protocols keyed by any `Hash + Eq` value, reset when the mode or cell size changes. `place_image` and `ImageRegions` keep text off the cells an image covers. |
 | `version` | `short_version_for(version, git_hash)` formats `v0.1.0 (abc1234)`. `build.rs` stays in each game. |
 
