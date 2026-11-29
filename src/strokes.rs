@@ -3,7 +3,7 @@
 //! 1 字を «単位正方形の中の折れ線と円弧» で定義し，`tiny-skia` の丸い端の線で描く．
 //! 座標は左上が `(0, 0)`，右下が `(1, 1)` で，y は下向き．角度は度で，0° が右，90° が下（時計回り）．
 //! 字を足すときは [`glyph`] に 1 行足す（幅が標準と違う字は [`glyph_aspect`] にも）．
-//! 持っている字は数字 0〜9 と，タイトルロゴに要る英大文字 F・I・O・T・C・A・E・N・M・R・U・G・K・D・S・B・X．
+//! 持っている字は数字 0〜9 と，タイトルロゴや札の面に要る英大文字 F・I・O・T・C・A・E・N・M・R・U・G・K・D・S・B・X・H・P・J・Q．
 //! ゲームのロゴに要る字は，ここに足していく（字形は各ゲームでなくこの crate が持つ）．
 
 use tiny_skia::{Color, LineCap, LineJoin, Paint, PathBuilder, Pixmap, Stroke, Transform};
@@ -228,6 +228,45 @@ const LETTER_B: &[GlyphStroke] = &[
 /// X は 2 本の対角線．縦棒が無いので K と分かれる．
 const LETTER_X: &[GlyphStroke] = &[Polyline(&[(0.0, 0.0), (1.0, 1.0)]), Polyline(&[(1.0, 0.0), (0.0, 1.0)])];
 
+/// H は左右の縦棒を中央の横棒でつなぐ．斜めの線が無いので N・M・K と分かれる．
+const LETTER_H: &[GlyphStroke] = &[
+    Polyline(&[(0.0, 0.0), (0.0, 1.0)]),
+    Polyline(&[(1.0, 0.0), (1.0, 1.0)]),
+    Polyline(&[(0.0, 0.5), (1.0, 0.5)]),
+];
+/// P は縦棒と上半分の膨らみ（円弧）．脚が無いので R と，右が丸いので F と，下半分が開いているので D と分かれる．
+const LETTER_P: &[GlyphStroke] = &[
+    Polyline(&[(0.0, 1.0), (0.0, 0.0), (0.7, 0.0)]),
+    Arc {
+        center: (0.7, 0.27),
+        radius: 0.27,
+        start: 270.0,
+        sweep: 180.0,
+    },
+    Polyline(&[(0.7, 0.54), (0.0, 0.54)]),
+];
+/// J は上の横棒と右の縦棒，下の左寄りの鉤（円弧）．左の縦棒が無いので U と，鉤があるので I と分かれる．
+const LETTER_J: &[GlyphStroke] = &[
+    Polyline(&[(0.25, 0.0), (1.0, 0.0)]),
+    Polyline(&[(0.75, 0.0), (0.75, 0.72)]),
+    Arc {
+        center: (0.47, 0.72),
+        radius: 0.28,
+        start: 0.0,
+        sweep: 160.0,
+    },
+];
+/// Q は O と同じ円に，右下へ抜ける短い尾を足す．尾があるので O・0 と，閉じた円なので G・C と分かれる．
+const LETTER_Q: &[GlyphStroke] = &[
+    Arc {
+        center: (0.5, 0.5),
+        radius: 0.5,
+        start: 0.0,
+        sweep: 360.0,
+    },
+    Polyline(&[(0.6, 0.68), (1.0, 1.0)]),
+];
+
 /// 字形を返す．持っていない字は `None`．
 pub fn glyph(character: char) -> Option<&'static [GlyphStroke]> {
     Some(match character {
@@ -258,14 +297,18 @@ pub fn glyph(character: char) -> Option<&'static [GlyphStroke]> {
         'S' => LETTER_S,
         'B' => LETTER_B,
         'X' => LETTER_X,
+        'H' => LETTER_H,
+        'P' => LETTER_P,
+        'J' => LETTER_J,
+        'Q' => LETTER_Q,
         _ => return None,
     })
 }
 
-/// 字形の幅（高さを 1 としたとき）．O だけ広く，それ以外（持っていない字を含む）は [`GLYPH_ASPECT`]．
+/// 字形の幅（高さを 1 としたとき）．O と Q だけ広く，それ以外（持っていない字を含む）は [`GLYPH_ASPECT`]．
 pub fn glyph_aspect(character: char) -> f32 {
     match character {
-        'O' => ROUND_O_ASPECT,
+        'O' | 'Q' => ROUND_O_ASPECT,
         _ => GLYPH_ASPECT,
     }
 }
@@ -366,8 +409,10 @@ pub fn draw_glyph(pixmap: &mut Pixmap, strokes: &[GlyphStroke], x: f32, y: f32, 
 mod tests {
     use super::*;
 
-    /// タイトルロゴに要る英大文字．
-    const LETTERS: [char; 17] = ['F', 'I', 'O', 'T', 'C', 'A', 'E', 'N', 'M', 'R', 'U', 'G', 'K', 'D', 'S', 'B', 'X'];
+    /// タイトルロゴや札の面に要る英大文字．
+    const LETTERS: [char; 21] = [
+        'F', 'I', 'O', 'T', 'C', 'A', 'E', 'N', 'M', 'R', 'U', 'G', 'K', 'D', 'S', 'B', 'X', 'H', 'P', 'J', 'Q',
+    ];
 
     fn draw_alone(character: char) -> Pixmap {
         let mut pixmap = Pixmap::new(48, 40).unwrap();
@@ -394,8 +439,8 @@ mod tests {
         }
         assert_ne!(draw_alone('O').data(), draw_alone('0').data(), "O and 0 look the same");
         assert!(glyph_aspect('O') > glyph_aspect('0') + 0.3, "O is not rounder than 0");
-        assert!(glyph('Q').is_none());
-        assert!(glyph('P').is_none());
+        assert!(glyph('W').is_none());
+        assert!(glyph('Z').is_none());
     }
 
     #[test]
@@ -483,6 +528,36 @@ mod tests {
             ('X', 'K'),
             ('X', 'N'),
             ('X', 'A'),
+        ] {
+            let differing = differing_pixels(letter, similar);
+            assert!(differing > 40, "{letter} and {similar} differ in only {differing} pixels");
+        }
+    }
+
+    #[test]
+    fn h_p_j_and_q_draw_pixels_and_differ_from_similar_letters() {
+        for letter in ['H', 'P', 'J', 'Q'] {
+            assert!(glyph(letter).is_some(), "missing glyph {letter}");
+            let inked = draw_alone(letter).pixels().iter().filter(|pixel| pixel.alpha() > 0).count();
+            assert!(inked > 20, "letter {letter} drew {inked} pixels");
+        }
+        assert_eq!(glyph_aspect('H'), GLYPH_ASPECT);
+        assert_eq!(glyph_aspect('P'), GLYPH_ASPECT);
+        assert_eq!(glyph_aspect('J'), GLYPH_ASPECT);
+        assert_eq!(glyph_aspect('Q'), ROUND_O_ASPECT);
+        // H は N・M・K と，P は R・F・D と，J は U・I と，Q は O・0・G と取り違えない程度に画素が違う．
+        for (letter, similar) in [
+            ('H', 'N'),
+            ('H', 'M'),
+            ('H', 'K'),
+            ('P', 'R'),
+            ('P', 'F'),
+            ('P', 'D'),
+            ('J', 'U'),
+            ('J', 'I'),
+            ('Q', 'O'),
+            ('Q', '0'),
+            ('Q', 'G'),
         ] {
             let differing = differing_pixels(letter, similar);
             assert!(differing > 40, "{letter} and {similar} differ in only {differing} pixels");
