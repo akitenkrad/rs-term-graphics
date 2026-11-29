@@ -3,7 +3,7 @@
 //! 1 字を «単位正方形の中の折れ線と円弧» で定義し，`tiny-skia` の丸い端の線で描く．
 //! 座標は左上が `(0, 0)`，右下が `(1, 1)` で，y は下向き．角度は度で，0° が右，90° が下（時計回り）．
 //! 字を足すときは [`glyph`] に 1 行足す（幅が標準と違う字は [`glyph_aspect`] にも）．
-//! 持っている字は数字 0〜9 と，タイトルロゴに要る英大文字 F・I・O・T・C・A・E・N・M・R・U・G・K．
+//! 持っている字は数字 0〜9 と，タイトルロゴに要る英大文字 F・I・O・T・C・A・E・N・M・R・U・G・K・D・S・B・X．
 //! ゲームのロゴに要る字は，ここに足していく（字形は各ゲームでなくこの crate が持つ）．
 
 use tiny_skia::{Color, LineCap, LineJoin, Paint, PathBuilder, Pixmap, Stroke, Transform};
@@ -181,6 +181,53 @@ const LETTER_K: &[GlyphStroke] = &[
     Polyline(&[(0.32, 0.4), (1.0, 1.0)]),
 ];
 
+/// D は縦棒と，右半分の円弧（上下の短い横棒でつなぐ）．縦棒があるので O・0 と分かれる．
+const LETTER_D: &[GlyphStroke] = &[
+    Polyline(&[(0.5, 1.0), (0.0, 1.0), (0.0, 0.0), (0.5, 0.0)]),
+    Arc {
+        center: (0.5, 0.5),
+        radius: 0.5,
+        start: 270.0,
+        sweep: 180.0,
+    },
+];
+/// S は上下 2 つの円弧．上は右上から左回りに中央まで，下は中央から右回りに左下まで．
+/// 角の無い曲線だけなので 5 と，上下で向きが逆なので G・C と分かれる．
+const LETTER_S: &[GlyphStroke] = &[
+    Arc {
+        center: (0.5, 0.25),
+        radius: 0.25,
+        start: 330.0,
+        sweep: -240.0,
+    },
+    Arc {
+        center: (0.5, 0.75),
+        radius: 0.25,
+        start: 270.0,
+        sweep: 240.0,
+    },
+];
+/// B は縦棒と上下 2 つの膨らみ（下を少し大きく前へ出す）．脚の代わりに下の膨らみがあるので R と，
+/// 縦棒があるので 8 と，右が丸いので E と分かれる．
+const LETTER_B: &[GlyphStroke] = &[
+    Polyline(&[(0.65, 1.0), (0.0, 1.0), (0.0, 0.0), (0.55, 0.0)]),
+    Arc {
+        center: (0.55, 0.25),
+        radius: 0.25,
+        start: 270.0,
+        sweep: 180.0,
+    },
+    Polyline(&[(0.65, 0.5), (0.0, 0.5)]),
+    Arc {
+        center: (0.65, 0.75),
+        radius: 0.25,
+        start: 270.0,
+        sweep: 180.0,
+    },
+];
+/// X は 2 本の対角線．縦棒が無いので K と分かれる．
+const LETTER_X: &[GlyphStroke] = &[Polyline(&[(0.0, 0.0), (1.0, 1.0)]), Polyline(&[(1.0, 0.0), (0.0, 1.0)])];
+
 /// 字形を返す．持っていない字は `None`．
 pub fn glyph(character: char) -> Option<&'static [GlyphStroke]> {
     Some(match character {
@@ -207,6 +254,10 @@ pub fn glyph(character: char) -> Option<&'static [GlyphStroke]> {
         'U' => LETTER_U,
         'G' => LETTER_G,
         'K' => LETTER_K,
+        'D' => LETTER_D,
+        'S' => LETTER_S,
+        'B' => LETTER_B,
+        'X' => LETTER_X,
         _ => return None,
     })
 }
@@ -316,7 +367,7 @@ mod tests {
     use super::*;
 
     /// タイトルロゴに要る英大文字．
-    const LETTERS: [char; 13] = ['F', 'I', 'O', 'T', 'C', 'A', 'E', 'N', 'M', 'R', 'U', 'G', 'K'];
+    const LETTERS: [char; 17] = ['F', 'I', 'O', 'T', 'C', 'A', 'E', 'N', 'M', 'R', 'U', 'G', 'K', 'D', 'S', 'B', 'X'];
 
     fn draw_alone(character: char) -> Pixmap {
         let mut pixmap = Pixmap::new(48, 40).unwrap();
@@ -343,7 +394,7 @@ mod tests {
         }
         assert_ne!(draw_alone('O').data(), draw_alone('0').data(), "O and 0 look the same");
         assert!(glyph_aspect('O') > glyph_aspect('0') + 0.3, "O is not rounder than 0");
-        assert!(glyph('B').is_none());
+        assert!(glyph('Q').is_none());
         assert!(glyph('P').is_none());
     }
 
@@ -402,6 +453,36 @@ mod tests {
             ('K', 'R'),
             ('K', 'F'),
             ('K', 'E'),
+        ] {
+            let differing = differing_pixels(letter, similar);
+            assert!(differing > 40, "{letter} and {similar} differ in only {differing} pixels");
+        }
+    }
+
+    #[test]
+    fn d_s_b_and_x_draw_pixels_and_differ_from_similar_letters() {
+        for letter in ['D', 'S', 'B', 'X'] {
+            assert!(glyph(letter).is_some(), "missing glyph {letter}");
+            let inked = draw_alone(letter).pixels().iter().filter(|pixel| pixel.alpha() > 0).count();
+            assert!(inked > 20, "letter {letter} drew {inked} pixels");
+            assert_eq!(glyph_aspect(letter), GLYPH_ASPECT);
+        }
+        // D は丸い O・0 と，S は 5・G・C と，B は 8・R・E と，X は斜めの線を持つ K・N と取り違えない程度に画素が違う．
+        for (letter, similar) in [
+            ('D', 'O'),
+            ('D', '0'),
+            ('D', 'C'),
+            ('S', '5'),
+            ('S', 'G'),
+            ('S', 'C'),
+            ('S', '8'),
+            ('B', '8'),
+            ('B', 'R'),
+            ('B', 'E'),
+            ('B', 'D'),
+            ('X', 'K'),
+            ('X', 'N'),
+            ('X', 'A'),
         ] {
             let differing = differing_pixels(letter, similar);
             assert!(differing > 40, "{letter} and {similar} differ in only {differing} pixels");
