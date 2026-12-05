@@ -67,8 +67,8 @@ fn main() {
 2. 標準入力か標準出力が端末でない → 画像なし，`NotTerminal`（方式を明示していても）．
 3. tmux（`TMUX` がある）か GNU screen（`STY` がある）の中で `Auto` → 画像なし，`MultiplexerAuto`．
 4. `Auto` のとき:
-   - 問い合わせの結果が無い → 画像なし，`QueryUnavailable`．
-   - 応答が kitty・iTerm2・sixel のどれにも対応していない → 画像なし，`NoImageProtocol`．
+   - 問い合わせの結果が無い（`detect_stdio` では，ratatui-image が代わりの picker を返さないエラーで問い合わせが失敗）→ 画像なし，`QueryUnavailable`．
+   - 応答が無い場合に通常返される代わりの picker を含め，picker が kitty・iTerm2・sixel のどれも示さない → 画像なし，`NoImageProtocol`．
    - それ以外は **kitty，iTerm2，sixel** の順で最初に対応しているものを選ぶ．セルの画素数は問い合わせの値，無ければウィンドウの大きさから求めた値を使い，`Detected(mode)` となる．どちらも無ければ画像なし，`MissingCellSize(mode)`．
 5. `Kitty`・`Sixel`・`Iterm2` を明示したときは，端末が対応しているかを確かめずにその方式を使う．セルの画素数が問い合わせから得られれば `Explicit(mode)`，ウィンドウの大きさから求めたなら `ExplicitWithWindowSize`，どちらも無ければ画像なし，`MissingCellSize(mode)`．
 

@@ -65,7 +65,9 @@ Detection never carries user-facing text: `GraphicsReason` is an enum for the ap
 1. Effective preference (`override_mode`, else `configured`) is `Off` → off, `Disabled`.
 2. Not a terminal → off, `NotTerminal`.
 3. `Auto` inside tmux or GNU screen → off, `MultiplexerAuto`.
-4. `Auto`: no query result → `QueryUnavailable`; no supported protocol → `NoImageProtocol`; otherwise the
+4. `Auto`: no query result (`detect_stdio`: query failure without a ratatui-image fallback picker) →
+   `QueryUnavailable`; no supported protocol (including the usual fallback picker after no response) →
+   `NoImageProtocol`; otherwise the
    first of kitty, iTerm2, sixel → `Detected(mode)`, or `MissingCellSize(mode)` when neither the query nor
    the window size gives a cell size.
 5. Explicit protocol: used without a support check → `Explicit(mode)` (cell size from the query),

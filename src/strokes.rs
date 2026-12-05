@@ -1,40 +1,43 @@
-//! 線画（ストローク）の内蔵フォント．
+//! Built-in stroke font.
 //!
-//! 1 字を «単位正方形の中の折れ線と円弧» で定義し，`tiny-skia` の丸い端の線で描く．
-//! 座標は左上が `(0, 0)`，右下が `(1, 1)` で，y は下向き．角度は度で，0° が右，90° が下（時計回り）．
-//! 字を足すときは [`glyph`] に 1 行足す（幅が標準と違う字は [`glyph_aspect`] にも）．
-//! 持っている字は数字 0〜9 と，タイトルロゴや札の面に要る英大文字 F・I・O・T・C・A・E・N・M・R・U・G・K・D・S・B・X・H・P・J・Q．
-//! ゲームのロゴに要る字は，ここに足していく（字形は各ゲームでなくこの crate が持つ）．
+//! Each character is defined as polylines and arcs in a unit square and drawn with round-capped
+//! `tiny-skia` strokes. Coordinates run from `(0, 0)` at the top left to `(1, 1)` at the bottom
+//! right, with y increasing downward. Angles are in degrees: 0° points right and 90° points down
+//! (clockwise). To add a character, add one line to [`glyph`] (and to [`glyph_aspect`] if its width
+//! differs from the standard width). Available characters are the digits 0–9 and the uppercase
+//! letters F, I, O, T, C, A, E, N, M, R, U, G, K, D, S, B, X, H, P, J and Q needed for title
+//! logos and card faces. Add letters needed by game logos here; this crate, rather than each game,
+//! owns the glyph shapes.
 
 use tiny_skia::{Color, LineCap, LineJoin, Paint, PathBuilder, Pixmap, Stroke, Transform};
 
-/// 1 字を作る線 1 本．
+/// One stroke that forms part of a glyph.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum GlyphStroke {
-    /// 点を順に結ぶ折れ線．
+    /// A polyline that connects the points in order.
     Polyline(&'static [(f32, f32)]),
-    /// 中心 `center`，半径 `radius` の円弧．`start` から `sweep` 度だけ時計回りに進む．
+    /// An arc with the given `center` and `radius`, running clockwise by `sweep` degrees from `start`.
     Arc {
-        /// 中心（単位正方形の座標）．
+        /// Centre in unit-square coordinates.
         center: (f32, f32),
-        /// 半径（高さを 1 としたとき）．
+        /// Radius relative to a height of 1.
         radius: f32,
-        /// 始まりの角度（度．0° が右，90° が下）．
+        /// Starting angle in degrees: 0° points right and 90° points down.
         start: f32,
-        /// 進む角度（度．正なら時計回り）．
+        /// Sweep angle in degrees; positive values run clockwise.
         sweep: f32,
     },
 }
 
 use GlyphStroke::{Arc, Polyline};
 
-/// 字形の幅（高さを 1 としたとき）．
+/// Glyph width relative to a height of 1.
 pub const GLYPH_ASPECT: f32 = 0.56;
-/// 字送り（高さを 1 としたとき）．
+/// Glyph advance relative to a height of 1.
 pub const GLYPH_ADVANCE: f32 = 0.8;
-/// 字と字の間の空き（高さを 1 としたとき）．字送りから字形の幅を引いたもの．
+/// Gap between glyphs relative to a height of 1: the advance minus the glyph width.
 pub const GLYPH_GAP: f32 = GLYPH_ADVANCE - GLYPH_ASPECT;
-/// 英大文字の O の幅（高さを 1 としたとき）．数字の 0（細長い楕円）と見分けがつくよう，ほぼ真円にする．
+/// Width of uppercase `O` relative to a height of 1, making it nearly circular and distinct from the narrow oval `0`.
 pub const ROUND_O_ASPECT: f32 = 0.96;
 
 const ZERO: &[GlyphStroke] = &[Arc {
@@ -117,7 +120,7 @@ const LETTER_I: &[GlyphStroke] = &[
     Polyline(&[(0.15, 0.0), (0.85, 0.0)]),
     Polyline(&[(0.15, 1.0), (0.85, 1.0)]),
 ];
-/// O は箱の幅（[`ROUND_O_ASPECT`]）がほぼ高さと同じなので，同じ円でも 0 より丸く描かれる．
+/// `O` is drawn rounder than `0` from the same circle because its box width ([`ROUND_O_ASPECT`]) nearly equals its height.
 const LETTER_O: &[GlyphStroke] = &[Arc {
     center: (0.5, 0.5),
     radius: 0.5,
@@ -137,9 +140,9 @@ const LETTER_E: &[GlyphStroke] = &[
     Polyline(&[(0.0, 0.5), (0.8, 0.5)]),
 ];
 const LETTER_N: &[GlyphStroke] = &[Polyline(&[(0.0, 1.0), (0.0, 0.0), (1.0, 1.0), (1.0, 0.0)])];
-/// M は中央の谷を下半分より少し上（0.62）で止め，N と形が分かれるようにする．
+/// `M` stops its central valley slightly above the lower half (0.62), distinguishing it from `N`.
 const LETTER_M: &[GlyphStroke] = &[Polyline(&[(0.0, 1.0), (0.0, 0.0), (0.5, 0.62), (1.0, 0.0), (1.0, 1.0)])];
-/// R は縦棒と上半分の膨らみ（円弧）に，膨らみの付け根から右下へ伸びる脚を足す．
+/// `R` has a stem, an upper bowl (arc), and a leg extending down and right from the base of the bowl.
 const LETTER_R: &[GlyphStroke] = &[
     Polyline(&[(0.0, 1.0), (0.0, 0.0), (0.7, 0.0)]),
     Arc {
@@ -151,7 +154,7 @@ const LETTER_R: &[GlyphStroke] = &[
     Polyline(&[(0.7, 0.5), (0.0, 0.5)]),
     Polyline(&[(0.5, 0.5), (1.0, 1.0)]),
 ];
-/// U は左右の縦棒を下半分の円弧でつなぐ．上が開いているので O と分かれる．
+/// `U` joins its left and right stems with a lower arc; its open top distinguishes it from `O`.
 const LETTER_U: &[GlyphStroke] = &[
     Polyline(&[(0.0, 0.0), (0.0, 0.5)]),
     Arc {
@@ -163,8 +166,8 @@ const LETTER_U: &[GlyphStroke] = &[
     Polyline(&[(1.0, 0.5), (1.0, 0.0)]),
 ];
 
-/// G は右上（315°）から左回りに右の中央（0°）までの円弧に，右の中央から内へ入る横棒を足す．
-/// 右上だけが開き，横棒があるので C・O と分かれる．
+/// `G` has an arc running counter-clockwise from the upper right (315°) to the centre right (0°), plus a bar extending inward from there.
+/// Only the upper right is open, and the bar distinguishes it from `C` and `O`.
 const LETTER_G: &[GlyphStroke] = &[
     Arc {
         center: (0.5, 0.5),
@@ -174,14 +177,14 @@ const LETTER_G: &[GlyphStroke] = &[
     },
     Polyline(&[(1.0, 0.5), (0.55, 0.5)]),
 ];
-/// K は縦棒と，中央より少し上で縦棒に付く «<» の 2 本．斜めの線が縦棒に触れるので N と分かれる．
+/// `K` has a stem and the two lines of a `<` that meet it slightly above centre; the diagonals touching the stem distinguish it from `N`.
 const LETTER_K: &[GlyphStroke] = &[
     Polyline(&[(0.0, 0.0), (0.0, 1.0)]),
     Polyline(&[(0.95, 0.0), (0.0, 0.6)]),
     Polyline(&[(0.32, 0.4), (1.0, 1.0)]),
 ];
 
-/// D は縦棒と，右半分の円弧（上下の短い横棒でつなぐ）．縦棒があるので O・0 と分かれる．
+/// `D` has a stem and a right-hand arc joined by short bars at the top and bottom; the stem distinguishes it from `O` and `0`.
 const LETTER_D: &[GlyphStroke] = &[
     Polyline(&[(0.5, 1.0), (0.0, 1.0), (0.0, 0.0), (0.5, 0.0)]),
     Arc {
@@ -191,8 +194,8 @@ const LETTER_D: &[GlyphStroke] = &[
         sweep: 180.0,
     },
 ];
-/// S は上下 2 つの円弧．上は右上から左回りに中央まで，下は中央から右回りに左下まで．
-/// 角の無い曲線だけなので 5 と，上下で向きが逆なので G・C と分かれる．
+/// `S` has two arcs: the upper runs counter-clockwise from the upper right to the centre, and the lower runs clockwise from the centre to the lower left.
+/// Its cornerless curves distinguish it from `5`, and their opposing directions distinguish it from `G` and `C`.
 const LETTER_S: &[GlyphStroke] = &[
     Arc {
         center: (0.5, 0.25),
@@ -207,8 +210,8 @@ const LETTER_S: &[GlyphStroke] = &[
         sweep: 240.0,
     },
 ];
-/// B は縦棒と上下 2 つの膨らみ（下を少し大きく前へ出す）．脚の代わりに下の膨らみがあるので R と，
-/// 縦棒があるので 8 と，右が丸いので E と分かれる．
+/// `B` has a stem and two bowls, with the lower bowl slightly larger and farther forward. The lower bowl instead of a leg distinguishes it from `R`,
+/// the stem distinguishes it from `8`, and the rounded right side distinguishes it from `E`.
 const LETTER_B: &[GlyphStroke] = &[
     Polyline(&[(0.65, 1.0), (0.0, 1.0), (0.0, 0.0), (0.55, 0.0)]),
     Arc {
@@ -225,16 +228,16 @@ const LETTER_B: &[GlyphStroke] = &[
         sweep: 180.0,
     },
 ];
-/// X は 2 本の対角線．縦棒が無いので K と分かれる．
+/// `X` consists of two diagonals; the absence of a stem distinguishes it from `K`.
 const LETTER_X: &[GlyphStroke] = &[Polyline(&[(0.0, 0.0), (1.0, 1.0)]), Polyline(&[(1.0, 0.0), (0.0, 1.0)])];
 
-/// H は左右の縦棒を中央の横棒でつなぐ．斜めの線が無いので N・M・K と分かれる．
+/// `H` joins its left and right stems with a central bar; the absence of diagonals distinguishes it from `N`, `M` and `K`.
 const LETTER_H: &[GlyphStroke] = &[
     Polyline(&[(0.0, 0.0), (0.0, 1.0)]),
     Polyline(&[(1.0, 0.0), (1.0, 1.0)]),
     Polyline(&[(0.0, 0.5), (1.0, 0.5)]),
 ];
-/// P は縦棒と上半分の膨らみ（円弧）．脚が無いので R と，右が丸いので F と，下半分が開いているので D と分かれる．
+/// `P` has a stem and an upper bowl (arc). The absence of a leg distinguishes it from `R`, its rounded right side from `F`, and its open lower half from `D`.
 const LETTER_P: &[GlyphStroke] = &[
     Polyline(&[(0.0, 1.0), (0.0, 0.0), (0.7, 0.0)]),
     Arc {
@@ -245,7 +248,7 @@ const LETTER_P: &[GlyphStroke] = &[
     },
     Polyline(&[(0.7, 0.54), (0.0, 0.54)]),
 ];
-/// J は上の横棒と右の縦棒，下の左寄りの鉤（円弧）．左の縦棒が無いので U と，鉤があるので I と分かれる．
+/// `J` has a top bar, a right stem, and a lower hook (arc) curving left. The absence of a left stem distinguishes it from `U`, and the hook from `I`.
 const LETTER_J: &[GlyphStroke] = &[
     Polyline(&[(0.25, 0.0), (1.0, 0.0)]),
     Polyline(&[(0.75, 0.0), (0.75, 0.72)]),
@@ -256,7 +259,7 @@ const LETTER_J: &[GlyphStroke] = &[
         sweep: 160.0,
     },
 ];
-/// Q は O と同じ円に，右下へ抜ける短い尾を足す．尾があるので O・0 と，閉じた円なので G・C と分かれる．
+/// `Q` adds a short tail extending down and right to the same circle as `O`. The tail distinguishes it from `O` and `0`, and the closed circle from `G` and `C`.
 const LETTER_Q: &[GlyphStroke] = &[
     Arc {
         center: (0.5, 0.5),
@@ -267,7 +270,7 @@ const LETTER_Q: &[GlyphStroke] = &[
     Polyline(&[(0.6, 0.68), (1.0, 1.0)]),
 ];
 
-/// 字形を返す．持っていない字は `None`．
+/// Returns a glyph, or `None` for an unavailable character.
 pub fn glyph(character: char) -> Option<&'static [GlyphStroke]> {
     Some(match character {
         '0' => ZERO,
@@ -305,7 +308,7 @@ pub fn glyph(character: char) -> Option<&'static [GlyphStroke]> {
     })
 }
 
-/// 字形の幅（高さを 1 としたとき）．O と Q だけ広く，それ以外（持っていない字を含む）は [`GLYPH_ASPECT`]．
+/// Glyph width relative to a height of 1. Only `O` and `Q` are wider; all other characters, including unavailable ones, use [`GLYPH_ASPECT`].
 pub fn glyph_aspect(character: char) -> f32 {
     match character {
         'O' | 'Q' => ROUND_O_ASPECT,
@@ -313,20 +316,20 @@ pub fn glyph_aspect(character: char) -> f32 {
     }
 }
 
-/// 文字列を描くときの大きさと色．
+/// Size and colour used to draw text.
 #[derive(Clone, Copy, Debug)]
 pub struct TextStyle {
-    /// 字の高さ（画素）．
+    /// Glyph height in pixels.
     pub height: f32,
-    /// 線の太さ（画素）．
+    /// Stroke width in pixels.
     pub width: f32,
-    /// 線の色（RGB）．
+    /// Stroke colour as RGB.
     pub color: (u8, u8, u8),
-    /// 線の不透明度．
+    /// Stroke opacity.
     pub alpha: u8,
 }
 
-/// 文字列の幅（画素）．持っていない字も 1 字分の幅をとる．字の間は [`GLYPH_GAP`]．
+/// Width of a string in pixels. Unavailable characters still occupy one glyph width, with [`GLYPH_GAP`] between glyphs.
 pub fn text_width(text: &str, height: f32) -> f32 {
     let count = text.chars().count();
     if count == 0 {
@@ -335,7 +338,7 @@ pub fn text_width(text: &str, height: f32) -> f32 {
     height * (text.chars().map(glyph_aspect).sum::<f32>() + GLYPH_GAP * (count - 1) as f32)
 }
 
-/// 文字列を左上 `(x, y)` から描く．持っていない字は飛ばす．
+/// Draws a string from the top-left point `(x, y)`, skipping unavailable characters.
 pub fn draw_text(pixmap: &mut Pixmap, text: &str, x: f32, y: f32, style: TextStyle) {
     let mut left = x;
     for character in text.chars() {
@@ -347,13 +350,13 @@ pub fn draw_text(pixmap: &mut Pixmap, text: &str, x: f32, y: f32, style: TextSty
     }
 }
 
-/// 文字列を中心 `(cx, cy)` に合わせて描く．
+/// Draws a string centred on `(cx, cy)`.
 pub fn draw_text_centered(pixmap: &mut Pixmap, text: &str, cx: f32, cy: f32, style: TextStyle) {
     let width = text_width(text, style.height);
     draw_text(pixmap, text, cx - width / 2.0, cy - style.height / 2.0, style);
 }
 
-/// 1 字を左上 `(x, y)`，幅 `width`，高さ `height` の箱に描く．
+/// Draws one glyph in a box with top-left point `(x, y)` and the given `width` and `height`.
 pub fn draw_glyph(pixmap: &mut Pixmap, strokes: &[GlyphStroke], x: f32, y: f32, width: f32, height: f32, style: TextStyle) {
     let map = |(u, v): (f32, f32)| (x + u * width, y + v * height);
     let mut builder = PathBuilder::new();
@@ -409,7 +412,7 @@ pub fn draw_glyph(pixmap: &mut Pixmap, strokes: &[GlyphStroke], x: f32, y: f32, 
 mod tests {
     use super::*;
 
-    /// タイトルロゴや札の面に要る英大文字．
+    /// Uppercase letters needed for title logos and card faces.
     const LETTERS: [char; 21] = [
         'F', 'I', 'O', 'T', 'C', 'A', 'E', 'N', 'M', 'R', 'U', 'G', 'K', 'D', 'S', 'B', 'X', 'H', 'P', 'J', 'Q',
     ];
@@ -455,7 +458,7 @@ mod tests {
         assert_eq!(glyph_aspect('M'), GLYPH_ASPECT);
     }
 
-    /// 2 つの字の画像で，片方だけが描いた画素（不透明度の差が大きい画素）の数．
+    /// Counts pixels drawn by only one of two glyph images, as indicated by a large opacity difference.
     fn differing_pixels(a: char, b: char) -> usize {
         let (a, b) = (draw_alone(a), draw_alone(b));
         a.pixels()
@@ -473,7 +476,7 @@ mod tests {
             assert!(inked > 20, "letter {letter} drew {inked} pixels");
             assert_eq!(glyph_aspect(letter), GLYPH_ASPECT);
         }
-        // R は縦棒と横棒を持つ F・E と，U は丸い O・C と取り違えない程度に画素が違う．
+        // R differs enough from the stemmed and barred F and E, and U from the rounded O and C, to avoid confusion.
         for (letter, similar) in [('R', 'F'), ('R', 'E'), ('R', 'N'), ('U', 'O'), ('U', 'C'), ('U', 'N')] {
             let differing = differing_pixels(letter, similar);
             assert!(differing > 40, "{letter} and {similar} differ in only {differing} pixels");
@@ -488,7 +491,7 @@ mod tests {
             assert!(inked > 20, "letter {letter} drew {inked} pixels");
             assert_eq!(glyph_aspect(letter), GLYPH_ASPECT);
         }
-        // G は丸い C・O と，K は斜めの線を持つ N・M・R や縦棒の F・E と取り違えない程度に画素が違う．
+        // G differs enough from the rounded C and O, and K from the diagonal N, M and R and the stemmed F and E, to avoid confusion.
         for (letter, similar) in [
             ('G', 'C'),
             ('G', 'O'),
@@ -512,7 +515,7 @@ mod tests {
             assert!(inked > 20, "letter {letter} drew {inked} pixels");
             assert_eq!(glyph_aspect(letter), GLYPH_ASPECT);
         }
-        // D は丸い O・0 と，S は 5・G・C と，B は 8・R・E と，X は斜めの線を持つ K・N と取り違えない程度に画素が違う．
+        // D differs enough from the rounded O and 0, S from 5, G and C, B from 8, R and E, and X from the diagonal K and N, to avoid confusion.
         for (letter, similar) in [
             ('D', 'O'),
             ('D', '0'),
@@ -545,7 +548,7 @@ mod tests {
         assert_eq!(glyph_aspect('P'), GLYPH_ASPECT);
         assert_eq!(glyph_aspect('J'), GLYPH_ASPECT);
         assert_eq!(glyph_aspect('Q'), ROUND_O_ASPECT);
-        // H は N・M・K と，P は R・F・D と，J は U・I と，Q は O・0・G と取り違えない程度に画素が違う．
+        // H differs enough from N, M and K, P from R, F and D, J from U and I, and Q from O, 0 and G, to avoid confusion.
         for (letter, similar) in [
             ('H', 'N'),
             ('H', 'M'),

@@ -108,7 +108,10 @@ pub enum QueryProtocol {
     Halfblocks,
 }
 
-/// What the terminal answered to the capability query.
+/// Capability information supplied to the decision logic.
+///
+/// In [`detect_stdio`], this may come from ratatui-image's fallback picker when the terminal did
+/// not answer or did not report capabilities or a font size.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct QueryResult {
     /// The terminal supports kitty images.
@@ -160,9 +163,15 @@ pub enum GraphicsReason {
     Explicit(GraphicsMode),
     /// The protocol was requested explicitly; the cell size came from the window size.
     ExplicitWithWindowSize,
-    /// The terminal answered but supports no image protocol.
+    /// The picker reported no image protocol.
+    ///
+    /// This also covers ratatui-image's fallback picker after no response, no capabilities or no
+    /// font size, unless the environment indicates iTerm2 and a font size is available.
     NoImageProtocol,
-    /// The terminal did not answer the query.
+    /// No query result was available.
+    ///
+    /// With [`detect_stdio`], the capability query failed with an error other than the no-response,
+    /// no-capabilities and no-font-size cases handled by ratatui-image's fallback picker.
     QueryUnavailable,
     /// This protocol was chosen but the cell size is unknown.
     MissingCellSize(GraphicsMode),
@@ -217,7 +226,10 @@ pub struct DetectionInput {
     pub in_tmux: bool,
     /// Running inside GNU screen (`STY` is set).
     pub in_screen: bool,
-    /// The query answer; `None` when the query was not run or timed out.
+    /// The query result; `None` when it was not run or failed without a fallback picker.
+    ///
+    /// [`detect_stdio`] receives a fallback result rather than `None` when the terminal does not
+    /// answer or does not report capabilities or a font size.
     pub query: Option<QueryResult>,
     /// Cell size computed from the window size.
     pub fallback_cell_pixels: Option<CellPixels>,

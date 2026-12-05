@@ -29,8 +29,8 @@ order through `TerminalGuard` with a recording `CleanupActions`.
 ## Toolchain
 
 - Edition: 2024.
-- MSRV: not declared in `Cargo.toml` yet. The code uses `if let` chains (stable since Rust 1.88), and the
-  dependency versions in the committed `Cargo.lock` require Rust 1.90 or newer. CI tests the latest stable
+- MSRV: Rust 1.90 (`rust-version` in `Cargo.toml`). The dependency versions in the committed `Cargo.lock`
+  require it; Rust 1.89 is rejected. CI tests the latest stable
   toolchain only.
 
 ## Why `Cargo.lock` is committed

@@ -74,8 +74,10 @@ match wins:
 2. Standard input or output is not a terminal → off, `NotTerminal` (even for an explicit protocol).
 3. `Auto` inside tmux (`TMUX` set) or GNU screen (`STY` set) → off, `MultiplexerAuto`.
 4. `Auto`:
-   - no query result → off, `QueryUnavailable`;
-   - the answer supports none of kitty / iTerm2 / sixel → off, `NoImageProtocol`;
+   - no query result (`detect_stdio`: the query failed without a ratatui-image fallback picker) →
+     off, `QueryUnavailable`;
+   - the picker reports none of kitty / iTerm2 / sixel, including the usual fallback after no
+     response → off, `NoImageProtocol`;
    - otherwise the first supported of **kitty, iTerm2, sixel**; the cell size comes from the query or else
      from the window size → `Detected(mode)`; with neither → off, `MissingCellSize(mode)`.
 5. An explicit `Kitty` / `Sixel` / `Iterm2` is used without checking that the terminal supports it. The cell

@@ -65,7 +65,8 @@
 1. 実際の指定（`override_mode`，無ければ `configured`）が `Off` → 画像なし，`Disabled`．
 2. 端末でない → 画像なし，`NotTerminal`．
 3. tmux か GNU screen の中で `Auto` → 画像なし，`MultiplexerAuto`．
-4. `Auto`: 問い合わせの結果が無い → `QueryUnavailable`．対応する方式が無い → `NoImageProtocol`．
+4. `Auto`: 問い合わせの結果が無い（`detect_stdio` では，ratatui-image が代わりの picker を返さないエラーで問い合わせが失敗）→ `QueryUnavailable`．
+   応答が無い場合に通常返される代わりの picker を含め，対応する方式が無い → `NoImageProtocol`．
    それ以外は kitty・iTerm2・sixel の順で最初のもの → `Detected(mode)`．問い合わせからもウィンドウの大きさからもセルの画素数が得られなければ `MissingCellSize(mode)`．
 5. 方式の明示: 対応を確かめずに使う → `Explicit(mode)`（セルの画素数は問い合わせから），
    `ExplicitWithWindowSize`（ウィンドウの大きさから），どちらも無ければ画像なしで `MissingCellSize(mode)`．

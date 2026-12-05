@@ -2,9 +2,19 @@
 name = "term-graphics"
 version = "0.1.0"
 edition = "2024"
-description = "Terminal image rendering parts shared by the rs-games terminal games"
+rust-version = "1.90"
+description = "Image protocol detection (kitty/sixel/iTerm2), kitty-safe terminal setup and teardown, image caching and a stroke font for ratatui apps"
 license = "MIT"
 repository = "https://github.com/akitenkrad/rs-term-graphics"
+homepage = "https://github.com/akitenkrad/rs-term-graphics"
+documentation = "https://docs.rs/term-graphics"
+readme = "README.md"
+keywords = ["ratatui", "terminal", "kitty", "sixel", "tui"]
+categories = ["command-line-interface", "graphics"]
+exclude = [".github/", "rustfmt.toml", "docs/assets/*.png"]
+
+[package.metadata.docs.rs]
+all-features = true
 
 [lib]
 name = "term_graphics"

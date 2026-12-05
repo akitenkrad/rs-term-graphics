@@ -27,7 +27,7 @@ RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features
 ## ツールチェイン
 
 - エディション: 2024．
-- MSRV: `Cargo.toml` にはまだ宣言していない．コードは `if let` の連鎖（Rust 1.88 で安定化）を使い，コミットしてある `Cargo.lock` の依存のバージョンは Rust 1.90 以上を要する．CI は最新の stable だけで試験する．
+- MSRV: Rust 1.90（`Cargo.toml` の `rust-version`）．コミットしてある `Cargo.lock` の依存がこれを要し，Rust 1.89 では受け付けられない．CI は最新の stable だけで試験する．
 
 ## `Cargo.lock` をコミットする理由
 
