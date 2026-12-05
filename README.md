@@ -1,58 +1,78 @@
+<p align="center"><img src="docs/assets/hero.svg" width="100%"></p>
+
+**English** | [日本語](README.ja.md)
+
 # term-graphics
 
-[日本語](README.ja.md)
+`term-graphics` is a small toolkit for drawing images in a [ratatui](https://ratatui.rs) application
+through [ratatui-image](https://github.com/ratatui/ratatui-image). It decides which image protocol to use
+(kitty, sixel, iTerm2 or none) from the user's preference, the environment and the terminal's answer to a
+capability query; sets up and restores the terminal so that kitty images and panic messages are not lost;
+caches built images and keeps text off the cells an image covers; and ships a small stroke font for drawing
+digits and logo letters with `tiny-skia`. It carries no user-facing text: detection reasons are an enum that
+the application words itself. It grew out of the [rs-games](https://github.com/akitenkrad/rs-games)
+terminal games.
 
-Terminal image rendering parts shared by the [rs-games](https://github.com/akitenkrad/rs-games) terminal games
-(rs-fifo-tic-tac-toe, rs-tic-tac-toe, ...). The code was moved out of rs-fifo-tic-tac-toe so every game detects
-image support, restores the terminal and caches images the same way.
+## Install
 
-The crate carries no user-facing text. Detection reasons are an enum (`GraphicsReason`); each game words them
-in its own languages. Colours and game-specific pictures (boards, logos, bands) stay in the games.
-
-## Modules
-
-| Module | Contents |
-|---|---|
-| `graphics` | Image protocol detection (`GraphicsPreference`, `GraphicsMode`, `decide_graphics`, `detect_stdio`): kitty / sixel / iTerm2 / off, tmux and screen, non-terminals, unanswered queries, the cell size in pixels (`update_cell_pixels` after a resize), and a test image (`make_demo_image`). |
-| `terminal` | `init_terminal`, `TerminalGuard`, the panic hook and the kitty-aware teardown (delete kitty images on the alternate screen, then leave it, then leave raw mode). `terminal::run` wraps init, detection and teardown around an event loop. |
-| `strokes` | A built-in stroke font (digits 0-9 and F, I, O, T, C, A, E, N, M, R, U, G, K, D, S, B, X, H, P, J, Q) drawn with `tiny-skia`. Letters a game logo needs are added here. |
-| `image_cache` | `ImageCache<K>`: reuse of built image protocols keyed by any `Hash + Eq` value, reset when the mode or cell size changes. `place_image` and `ImageRegions` keep text off the cells an image covers. |
-| `version` | `short_version_for(version, git_hash)` formats `v0.1.0 (abc1234)`. `build.rs` stays in each game. |
-
-## Usage
-
-Depend on the crate by git, pinned to a revision:
+Once published on crates.io:
 
 ```toml
 [dependencies]
-term-graphics = { git = "https://github.com/akitenkrad/rs-term-graphics", rev = "<commit>", features = ["clap"] }
+term-graphics = "0.1"
+# or, to use `GraphicsPreference` as a clap `ValueEnum`:
+# term-graphics = { version = "0.1", features = ["clap"] }
 ```
 
-The `clap` feature derives `clap::ValueEnum` for `GraphicsPreference`, so it can be used as a `--graphics` option.
-Without it the crate does not depend on clap.
+Until then, depend on the git repository pinned to a revision:
+
+```toml
+[dependencies]
+term-graphics = { git = "https://github.com/akitenkrad/rs-term-graphics", rev = "<commit-sha>" }
+```
+
+The public API uses types from `ratatui` 0.30, `ratatui-image` 11, `image` 0.25 and `tiny-skia` 0.12.
+Add those crates at the same major versions when your code names their types.
+
+## Usage
 
 ```rust,no_run
+use std::io;
+
+use ratatui::crossterm::event::{self, Event, KeyCode};
+use ratatui::widgets::Paragraph;
 use term_graphics::graphics::GraphicsPreference;
 
-fn main() -> std::io::Result<()> {
+fn main() -> io::Result<()> {
     term_graphics::terminal::run(GraphicsPreference::Auto, None, |terminal, detected| {
-        // Hand `detected.result` to the app, then run the event loop with `terminal`.
-        let _ = (terminal, detected.result);
-        Ok(())
+        let mode = detected.result.mode;
+        loop {
+            terminal.draw(|frame| {
+                let text = format!("image mode: {mode} (press q to quit)");
+                frame.render_widget(Paragraph::new(text), frame.area());
+            })?;
+            if let Event::Key(key) = event::read()?
+                && key.code == KeyCode::Char('q')
+            {
+                return Ok(());
+            }
+        }
     })
 }
 ```
 
-## Development
+`terminal::run` enters raw mode and the alternate screen, detects the image protocol, runs your event loop
+and restores the terminal afterwards, also when the loop returns an error or panics.
 
-```sh
-cargo fmt --check
-cargo clippy --all-targets --all-features -- -D warnings
-cargo test --all-features
-cargo test
-```
+## Documentation
 
-`Cargo.lock` is committed so the resolved versions can be compared with the games that use this crate.
+- [Guide](docs/guide.md): deciding graphics, terminal setup and teardown, resizing, caching and placing
+  images, the stroke font, version strings.
+- [Module reference](docs/modules.md): public items by module, the `clap` feature, and the terminal
+  support matrix.
+- [Development](docs/development.md): build, test and lint commands, MSRV, adding glyphs, releasing.
+
+The API documentation is available through `cargo doc --open`.
 
 ## License
 

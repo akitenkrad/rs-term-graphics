@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="100%" viewBox="0 0 1200 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="hero-title hero-desc">
+  <title id="hero-title">term-graphics — Inline images for ratatui terminal apps</title>
+  <desc id="hero-desc">A terminal UI routes an image through protocol detection and a cache, then places it safely among text cells. Rounded stroke letters and digits evoke the bundled tiny-skia font.</desc>
+
+  <style>
+    .hero-bg { fill: #FAFAF7; stroke: #D7D5CD; stroke-width: 1; }
+    .divider { stroke: #D7D5CD; stroke-width: 1; }
+    .eyebrow, .panel-label, .chip-text, .card-label, .term-text, .term-label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .eyebrow { fill: #534AB7; font-size: 12px; font-weight: 700; letter-spacing: 2.2px; }
+    .title { fill: #252522; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 38px; font-weight: 700; letter-spacing: -0.6px; }
+    .subtitle { fill: #5F5E5A; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 15px; }
+    .panel { fill: #FFFFFF; stroke: #C7C5BD; stroke-width: 1; }
+    .panel-label { fill: #5F5E5A; font-size: 10px; font-weight: 700; letter-spacing: 1.5px; }
+    .gray-fill { fill: #F1EFE8; stroke: #5F5E5A; stroke-width: 1; }
+    .purple-fill { fill: #EEEDFE; stroke: #534AB7; stroke-width: 1; }
+    .teal-fill { fill: #E1F5EE; stroke: #0F6E56; stroke-width: 1; }
+    .muted-fill { fill: #F1EFE8; stroke: #C7C5BD; stroke-width: 1; }
+    .chip-text { fill: #534AB7; font-size: 12px; font-weight: 700; text-anchor: middle; }
+    .chip-teal { fill: #0F6E56; }
+    .chip-muted { fill: #888780; }
+    .card-label { fill: #444441; font-size: 12px; font-weight: 700; text-anchor: middle; }
+    .icon-gray { fill: none; stroke: #5F5E5A; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .icon-purple { fill: none; stroke: #534AB7; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .icon-teal { fill: none; stroke: #0F6E56; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .flow { fill: none; stroke: #534AB7; stroke-width: 2; stroke-linecap: round; }
+    .arrow-head { fill: none; stroke: #534AB7; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .stroke-glyph { fill: none; stroke: #534AB7; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+    .stroke-glyph-alt { fill: none; stroke: #0F6E56; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+    .terminal-shell { fill: #F7F6F2; stroke: #5F5E5A; stroke-width: 1.2; }
+    .terminal-head { fill: #E7E5DE; }
+    .terminal-body { fill: #FFFFFF; stroke: #D7D5CD; stroke-width: 0.8; }
+    .term-label { fill: #5F5E5A; font-size: 9px; font-weight: 700; letter-spacing: 1px; }
+    .term-text { fill: #5F5E5A; font-size: 10px; }
+    .term-accent { fill: #0F6E56; }
+    .term-purple { fill: #534AB7; }
+    .picture-frame { fill: #EEEDFE; stroke: #534AB7; stroke-width: 1.2; }
+    .picture-purple { fill: #534AB7; }
+    .picture-teal { fill: #0F6E56; }
+    .picture-gray { fill: #D7D5CD; }
+
+    @media (prefers-color-scheme: dark) {
+      .hero-bg { fill: #20201E; stroke: #454541; }
+      .divider { stroke: #454541; }
+      .eyebrow { fill: #AFA9EC; }
+      .title { fill: #F0F0EC; }
+      .subtitle, .panel-label { fill: #C7C5BD; }
+      .panel { fill: #292927; stroke: #5F5E5A; }
+      .gray-fill { fill: #343431; stroke: #8C8B85; }
+      .purple-fill { fill: #39345F; stroke: #AFA9EC; }
+      .teal-fill { fill: #153E35; stroke: #5DCAA5; }
+      .muted-fill { fill: #30302D; stroke: #5F5E5A; }
+      .chip-text { fill: #AFA9EC; }
+      .chip-teal { fill: #5DCAA5; }
+      .chip-muted { fill: #8C8B85; }
+      .card-label { fill: #E5E5E2; }
+      .icon-gray { stroke: #C7C5BD; }
+      .icon-purple, .flow, .arrow-head, .stroke-glyph { stroke: #AFA9EC; }
+      .icon-teal, .stroke-glyph-alt { stroke: #5DCAA5; }
+      .terminal-shell { fill: #242422; stroke: #8C8B85; }
+      .terminal-head { fill: #343431; }
+      .terminal-body { fill: #191917; stroke: #454541; }
+      .term-label, .term-text { fill: #C7C5BD; }
+      .term-accent { fill: #5DCAA5; }
+      .term-purple { fill: #AFA9EC; }
+      .picture-frame { fill: #2E2A4C; stroke: #AFA9EC; }
+      .picture-purple { fill: #AFA9EC; }
+      .picture-teal { fill: #5DCAA5; }
+      .picture-gray { fill: #5F5E5A; }
+    }
+  </style>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path class="arrow-head" d="M2 1 L8 5 L2 9"/>
+    </marker>
+  </defs>
+
+  <rect class="hero-bg" x="1" y="1" width="1198" height="398" rx="24"/>
+  <path class="divider" d="M438 43 V357"/>
+
+  <!-- Project title -->
+  <text class="eyebrow" x="48" y="79">RUST · RATATUI</text>
+  <text class="title" x="48" y="133">term-graphics</text>
+  <text class="subtitle" x="48" y="169">Inline images for ratatui terminal apps</text>
+
+  <!-- Bundled rounded stroke font -->
+  <rect class="panel" x="48" y="220" width="342" height="135" rx="14"/>
+  <text class="panel-label" x="68" y="246">STROKE FONT · TINY-SKIA</text>
+  <g aria-label="Rounded stroke glyphs R 2 A 7">
+    <path class="stroke-glyph" d="M76 328 V278 M76 279 H95 C110 279 110 299 95 299 H76 M94 299 L111 328"/>
+    <path class="stroke-glyph-alt" d="M136 288 C139 276 159 275 165 286 C170 296 162 303 153 310 L136 328 H168"/>
+    <path class="stroke-glyph" d="M194 328 L210 279 L226 328 M200 310 H220"/>
+    <path class="stroke-glyph-alt" d="M253 280 H284 L261 328"/>
+  </g>
+  <circle class="picture-gray" cx="319" cy="285" r="4"/>
+  <circle class="picture-purple" cx="339" cy="285" r="4"/>
+  <circle class="picture-teal" cx="359" cy="285" r="4"/>
+  <path class="icon-gray" d="M319 316 H359"/>
+
+  <!-- Protocol detection -->
+  <rect class="panel" x="468" y="40" width="684" height="86" rx="14"/>
+  <text class="panel-label" x="490" y="65">PROTOCOL DETECTION</text>
+  <rect class="purple-fill" x="490" y="77" width="106" height="34" rx="17"/>
+  <text class="chip-text" x="543" y="98">kitty</text>
+  <rect class="teal-fill" x="608" y="77" width="106" height="34" rx="17"/>
+  <text class="chip-text chip-teal" x="661" y="98">sixel</text>
+  <rect class="purple-fill" x="726" y="77" width="118" height="34" rx="17"/>
+  <text class="chip-text" x="785" y="98">iTerm2</text>
+  <rect class="muted-fill" x="856" y="77" width="92" height="34" rx="17"/>
+  <text class="chip-text chip-muted" x="902" y="98">off</text>
+  <path class="flow" d="M1107 126 V143" marker-end="url(#arrow)"/>
+
+  <!-- Build once, cache, then place in the terminal -->
+  <rect class="panel" x="468" y="179" width="104" height="92" rx="13"/>
+  <rect class="teal-fill" x="497" y="196" width="46" height="30" rx="5"/>
+  <circle class="picture-purple" cx="532" cy="204" r="3.5"/>
+  <path class="icon-teal" d="M503 220 L513 210 L520 217 L526 211 L538 222"/>
+  <text class="card-label" x="520" y="253">image</text>
+
+  <path class="flow" d="M580 225 H611" marker-end="url(#arrow)"/>
+
+  <rect class="panel" x="620" y="179" width="110" height="92" rx="13"/>
+  <path class="icon-purple" d="M649 202 H701 V224 H649 Z M654 197 H696 M654 229 H696"/>
+  <circle class="picture-teal" cx="692" cy="213" r="3.5"/>
+  <text class="card-label" x="675" y="253">cache</text>
+
+  <path class="flow" d="M738 225 H769" marker-end="url(#arrow)"/>
+
+  <!-- Terminal UI with an inline picture occupying protected cells -->
+  <rect class="terminal-shell" x="780" y="146" width="372" height="208" rx="13"/>
+  <path class="terminal-head" d="M793 146 H1139 Q1152 146 1152 159 V176 H780 V159 Q780 146 793 146 Z"/>
+  <circle class="picture-purple" cx="799" cy="161" r="4"/>
+  <circle class="picture-teal" cx="814" cy="161" r="4"/>
+  <circle class="picture-gray" cx="829" cy="161" r="4"/>
+  <text class="term-label" x="1033" y="164">TERMINAL</text>
+  <rect class="terminal-body" x="792" y="187" width="348" height="151" rx="7"/>
+
+  <text class="term-text term-accent" x="802" y="203">$ draw ui</text>
+  <text class="term-text" x="802" y="225">score 042</text>
+  <text class="term-text term-purple" x="802" y="247">next  7</text>
+  <text class="term-text" x="802" y="269">cache hit</text>
+  <text class="term-text" x="802" y="291">frame ok</text>
+  <text class="term-text term-accent" x="802" y="325">› ready</text>
+
+  <rect class="picture-frame" x="891" y="214" width="121" height="92" rx="7"/>
+  <rect class="picture-purple" x="900" y="223" width="23" height="23" rx="3"/>
+  <rect class="picture-gray" x="927" y="223" width="23" height="23" rx="3"/>
+  <rect class="picture-teal" x="954" y="223" width="23" height="23" rx="3"/>
+  <rect class="picture-gray" x="981" y="223" width="22" height="23" rx="3"/>
+  <rect class="picture-gray" x="900" y="250" width="23" height="20" rx="3"/>
+  <rect class="picture-teal" x="927" y="250" width="23" height="20" rx="3"/>
+  <rect class="picture-purple" x="954" y="250" width="23" height="20" rx="3"/>
+  <rect class="picture-teal" x="981" y="250" width="22" height="20" rx="3"/>
+  <path class="icon-purple" d="M901 294 L919 277 L936 287 L956 273 L975 285 L1002 276"/>
+
+  <text class="term-text term-purple" x="1026" y="225">kitty</text>
+  <text class="term-text" x="1026" y="247">image</text>
+  <text class="term-text term-accent" x="1026" y="269">cells</text>
+  <text class="term-text" x="1026" y="291">clear</text>
+</svg>

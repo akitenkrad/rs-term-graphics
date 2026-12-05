@@ -1,57 +1,76 @@
+<p align="center"><img src="docs/assets/hero.svg" width="100%"></p>
+
+[English](README.md) | **日本語**
+
 # term-graphics
 
-[English](README.md)
+`term-graphics` は，[ratatui](https://ratatui.rs) のアプリケーションで
+[ratatui-image](https://github.com/ratatui/ratatui-image) を使って画像を描くための小さな部品集である．
+利用者の指定・環境・端末への問い合わせの応答から，使う画像の方式（kitty・sixel・iTerm2・なし）を決める．
+kitty の画像や panic のメッセージが失われないよう，端末の準備と後始末を行う．
+作った画像をキャッシュし，画像が覆うセルに文字を書かないようにする．
+数字やロゴの英大文字を `tiny-skia` で描くための，小さな線画フォントも持つ．
+利用者向けの文言は持たず，判定の理由は列挙型で返してアプリケーションが文言を付ける．
+[rs-games](https://github.com/akitenkrad/rs-games) の端末ゲームから切り出したものである．
 
-[rs-games](https://github.com/akitenkrad/rs-games) の端末ゲーム（rs-fifo-tic-tac-toe・rs-tic-tac-toe など）が共有する，端末への画像描画の部品．
-rs-fifo-tic-tac-toe から切り出したもので，画像に対応しているかの判定・端末の後始末・画像のキャッシュを，どのゲームも同じ作りで持つ．
+## 導入
 
-この crate は利用者向けの文言を持たない．判定の理由は列挙型（`GraphicsReason`）で返し，英語・日本語の文言は各ゲームが付ける．
-色とゲーム固有の絵（盤・ロゴ・帯）は各ゲームに残す．
-
-## モジュール
-
-| モジュール | 中身 |
-|---|---|
-| `graphics` | 画像の方式の判定（`GraphicsPreference`・`GraphicsMode`・`decide_graphics`・`detect_stdio`）．kitty / sixel / iTerm2 / off，tmux と screen，端末でない場合，問い合わせに応答が無い場合，1 セルの画素数（大きさが変わったときは `update_cell_pixels`），試験画像（`make_demo_image`）． |
-| `terminal` | `init_terminal`・`TerminalGuard`・panic フック・kitty 画像を考えた後始末（代替画面の中で kitty 画像を消す → 代替画面を抜ける → raw モードを戻す）．`terminal::run` は初期化・判定・後始末でイベントループを包む． |
-| `strokes` | `tiny-skia` で描く内蔵の線画フォント（数字 0〜9 と F・I・O・T・C・A・E・N・M・R・U・G・K・D・S・B・X・H・P・J・Q）．ゲームのロゴに要る字はここに足す． |
-| `image_cache` | `ImageCache<K>`: `Hash + Eq` な任意の鍵で，作った画像の protocol を使い回す．方式か 1 セルの画素数が変わったら作り直す．`place_image` と `ImageRegions` で，画像を置いたセルに文字を書かない． |
-| `version` | `short_version_for(version, git_hash)` で `v0.1.0 (abc1234)` を作る．`build.rs` は各ゲームに残す． |
-
-## 使い方
-
-git 依存で，rev を固定して使う．
+crates.io に公開した後は，次のように書く．
 
 ```toml
 [dependencies]
-term-graphics = { git = "https://github.com/akitenkrad/rs-term-graphics", rev = "<commit>", features = ["clap"] }
+term-graphics = "0.1"
+# or, to use `GraphicsPreference` as a clap `ValueEnum`:
+# term-graphics = { version = "0.1", features = ["clap"] }
 ```
 
-feature `clap` を有効にすると `GraphicsPreference` に `clap::ValueEnum` が付き，`--graphics` の値として使える．
-無効なら clap には依存しない．
+それまでは，git リポジトリをリビジョンで固定して使う．
+
+```toml
+[dependencies]
+term-graphics = { git = "https://github.com/akitenkrad/rs-term-graphics", rev = "<commit-sha>" }
+```
+
+公開 API は `ratatui` 0.30・`ratatui-image` 11・`image` 0.25・`tiny-skia` 0.12 の型を使う．
+アプリケーションのコードでそれらの型を書くときは，同じメジャーバージョンで依存に加える．
+
+## 使い方
 
 ```rust,no_run
+use std::io;
+
+use ratatui::crossterm::event::{self, Event, KeyCode};
+use ratatui::widgets::Paragraph;
 use term_graphics::graphics::GraphicsPreference;
 
-fn main() -> std::io::Result<()> {
+fn main() -> io::Result<()> {
     term_graphics::terminal::run(GraphicsPreference::Auto, None, |terminal, detected| {
-        // `detected.result` をアプリに渡し，`terminal` でイベントループを回す．
-        let _ = (terminal, detected.result);
-        Ok(())
+        let mode = detected.result.mode;
+        loop {
+            terminal.draw(|frame| {
+                let text = format!("image mode: {mode} (press q to quit)");
+                frame.render_widget(Paragraph::new(text), frame.area());
+            })?;
+            if let Event::Key(key) = event::read()?
+                && key.code == KeyCode::Char('q')
+            {
+                return Ok(());
+            }
+        }
     })
 }
 ```
 
-## 開発
+`terminal::run` は raw モードと代替画面に入り，画像の方式を判定し，イベントループを走らせ，最後に端末を元に戻す．
+ループがエラーを返した場合や panic した場合も元に戻す．
 
-```sh
-cargo fmt --check
-cargo clippy --all-targets --all-features -- -D warnings
-cargo test --all-features
-cargo test
-```
+## ドキュメント
 
-`Cargo.lock` はコミットする．この crate を使うゲームと，解決された版がそろっているかを見るため．
+- [ガイド](docs/guide.ja.md): 画像の方式の決め方，端末の準備と後始末，大きさの変更，画像のキャッシュと配置，線画フォント，版の文字列．
+- [モジュール一覧](docs/modules.ja.md): モジュールごとの公開項目，`clap` フィーチャ，端末ごとの対応表．
+- [開発](docs/development.ja.md): ビルド・テスト・lint のコマンド，MSRV，字の追加，公開の手順．
+
+API ドキュメントは `cargo doc --open` で読める．
 
 ## ライセンス
 
