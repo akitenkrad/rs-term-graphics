@@ -15,7 +15,7 @@ kitty の画像や panic のメッセージが失われないよう，端末の�
 
 ## 導入
 
-crates.io に公開した後は，次のように書く．
+crates.io から入れる．
 
 ```toml
 [dependencies]
@@ -24,7 +24,7 @@ term-graphics = "0.1"
 # term-graphics = { version = "0.1", features = ["clap"] }
 ```
 
-それまでは，git リポジトリをリビジョンで固定して使う．
+未リリースの変更を使うときは，git リポジトリをリビジョンで固定する．
 
 ```toml
 [dependencies]

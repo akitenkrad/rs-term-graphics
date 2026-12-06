@@ -15,7 +15,7 @@ terminal games.
 
 ## Install
 
-Once published on crates.io:
+From crates.io:
 
 ```toml
 [dependencies]
@@ -24,7 +24,7 @@ term-graphics = "0.1"
 # term-graphics = { version = "0.1", features = ["clap"] }
 ```
 
-Until then, depend on the git repository pinned to a revision:
+To track unreleased changes, depend on the git repository pinned to a revision:
 
 ```toml
 [dependencies]
