@@ -373,7 +373,7 @@ pub fn detect_stdio(configured: GraphicsPreference, override_mode: Option<Graphi
     let mut picker = should_query
         .then(|| {
             Picker::from_query_stdio_with_options(QueryStdioOptions {
-                timeout: QUERY_TIMEOUT,
+                timeout_ms: i32::try_from(QUERY_TIMEOUT.as_millis()).unwrap_or(i32::MAX),
                 ..QueryStdioOptions::default()
             })
         })

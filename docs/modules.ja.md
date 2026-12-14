@@ -26,7 +26,7 @@
 | crate | バージョン | 現れる場所 |
 |---|---|---|
 | `ratatui` | 0.30 | `DefaultTerminal`（`terminal::init_terminal`・`terminal::run`），`Rect`・`Size`・`Position`・`Buffer`・`Style`（`image_cache`） |
-| `ratatui-image` | 11（crossterm バックエンド，既定のフィーチャは無効） | `Picker`（`GraphicsDetection::picker`・`RuntimeDetection`），`ProtocolType`（`GraphicsMode::protocol_type`），`Protocol`（`ImageCache`・`place_image`） |
+| `ratatui-image` | 12（crossterm バックエンド，既定のフィーチャは無効） | `Picker`（`GraphicsDetection::picker`・`RuntimeDetection`），`ProtocolType`（`GraphicsMode::protocol_type`），`Protocol`（`ImageCache`・`place_image`） |
 | `image` | 0.25（PNG のみ） | `DynamicImage`・`RgbaImage`（`make_demo_image`・`pixmap_to_image`・`ImageCache::get_or_build_image`） |
 | `tiny-skia` | 0.12 | `Pixmap`（`strokes`・`image_cache`） |
 
@@ -74,7 +74,7 @@
 ### 端末ごとの対応表
 
 状況ごとに `detect_stdio` が最終的に返すもの．«明示» は `Kitty`・`Sixel`・`Iterm2` のどれかを指定したことを指す．
-問い合わせ自体は ratatui-image 11 が行う．
+問い合わせ自体は ratatui-image 12 が行う．
 
 | 状況 | `auto` | 方式の明示 | `off` |
 |---|---|---|---|
@@ -82,7 +82,7 @@
 | 端末が kitty も sixel も報告しないが，iTerm2 らしい（注 1） | iTerm2，`Detected(Iterm2)` | 指定した方式 | 画像なし，`Disabled` |
 | 端末が応答し，sixel だけに対応 | sixel，`Detected(Sixel)` | 指定した方式 | 画像なし，`Disabled` |
 | 端末が応答したが，どの画像の方式にも対応しない | 画像なし，`NoImageProtocol` | 指定した方式．セルの画素数は問い合わせかウィンドウから | 画像なし，`Disabled` |
-| 端末が `QUERY_TIMEOUT` 以内に応答しない（注 2） | たいてい画像なし，`NoImageProtocol`．環境が iTerm2 を示すときは iTerm2 | ウィンドウの大きさからセルの画素数が得られれば指定した方式（`ExplicitWithWindowSize`），得られなければ画像なし，`MissingCellSize` | 画像なし，`Disabled` |
+| 端末が `QUERY_TIMEOUT` 以内に応答しない（注 2） | 画像なし，`NoImageProtocol` | ウィンドウの大きさからセルの画素数が得られれば指定した方式（`ExplicitWithWindowSize`），得られなければ画像なし，`MissingCellSize` | 画像なし，`Disabled` |
 | 問い合わせがそれ以外のエラーで失敗 | 画像なし，`QueryUnavailable` | ウィンドウの大きさからセルの画素数が得られれば指定した方式，得られなければ画像なし，`MissingCellSize` | 画像なし，`Disabled` |
 | tmux（`TMUX`）か GNU screen（`STY`）の中 | 画像なし，`MultiplexerAuto`（問い合わせない） | 問い合わせを行い，上と同じく指定した方式を使う（注 4） | 画像なし，`Disabled` |
 | 標準入力か標準出力が端末でない | 画像なし，`NotTerminal`（問い合わせない） | 画像なし，`NotTerminal` | 画像なし，`Disabled` |
@@ -91,12 +91,12 @@
 注:
 
 1. 端末は問い合わせで iTerm2 への対応を知らせない．`detect_stdio` は，ratatui-image が iTerm2 の方式を選んだときに iTerm2 に対応しているとみなす．
-   ratatui-image 11.1 がそうするのは，応答が kitty も sixel も示さなかったときだけで，判断は環境変数だけによる．
+   ratatui-image 12 がそうするのは，端末がフォントの大きさを含めて応答し，kitty も sixel も示さなかったときだけで，判断は環境変数だけによる．
    `TERM_PROGRAM` が `iTerm`・`WezTerm`・`mintty`・`vscode`・`Tabby`・`Hyper`・`rio`・`Bobcat`・`WarpTerminal` を含むか，`LC_TERMINAL` が `iTerm` を含む場合である．
-2. ratatui-image 11 は，応答しない端末（や，対応する機能もフォントの大きさも返さない端末）をエラーとして返さず，代わりの picker を返す．
-   フォントの大きさがどこからも得られないときは，その picker は kitty と sixel の応答も捨てる．
-   これは «応答» として `decide_graphics` に届くので，理由は `QueryUnavailable` ではなく `NoImageProtocol` になる
-   （環境が iTerm2 を示し，フォントの大きさをシステムから読めたときは `Detected(Iterm2)`）．
+2. ratatui-image 12 は，応答しない端末（や，対応する機能もフォントの大きさも返さない端末）をエラーとして返さず，halfblocks の picker を返す．
+   この picker は kitty と sixel の応答を捨て，iTerm2 かどうかを環境変数から判断することもしない．
+   これは «画像の方式の無い応答» として `decide_graphics` に届くので，理由は `QueryUnavailable` ではなく `NoImageProtocol` になる
+   （ratatui-image 11 では，ここで環境変数から iTerm2 を選ぶことがあった）．
 3. ratatui-image は WezTerm（`WEZTERM_EXECUTABLE`）か Konsole（`KONSOLE_VERSION`）を検出すると，kitty と sixel への対応を問い合わせない．
    そのため `auto` は，環境が iTerm2 を示せば iTerm2，そうでなければ画像なしになる．
 4. tmux の中で方式を明示したときも問い合わせは行う．ratatui-image は `TERM` か `TERM_PROGRAM` に tmux を見つけると，問い合わせを tmux 用に包み，`tmux set -p allow-passthrough on` を実行する．

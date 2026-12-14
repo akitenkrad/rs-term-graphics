@@ -31,7 +31,7 @@ term-graphics = "0.1"
 term-graphics = { git = "https://github.com/akitenkrad/rs-term-graphics", rev = "<commit-sha>" }
 ```
 
-公開 API は `ratatui` 0.30・`ratatui-image` 11・`image` 0.25・`tiny-skia` 0.12 の型を使う．
+公開 API は `ratatui` 0.30・`ratatui-image` 12・`image` 0.25・`tiny-skia` 0.12 の型を使う．
 アプリケーションのコードでそれらの型を書くときは，同じメジャーバージョンで依存に加える．
 
 ## 使い方

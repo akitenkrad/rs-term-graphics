@@ -26,7 +26,7 @@ The public API uses these crates' types. Use the same major versions in your app
 | Crate | Version | Appears in |
 |---|---|---|
 | `ratatui` | 0.30 | `DefaultTerminal` (`terminal::init_terminal`, `terminal::run`), `Rect`, `Size`, `Position`, `Buffer`, `Style` (`image_cache`) |
-| `ratatui-image` | 11 (crossterm backend, default features off) | `Picker` (`GraphicsDetection::picker`, `RuntimeDetection`), `ProtocolType` (`GraphicsMode::protocol_type`), `Protocol` (`ImageCache`, `place_image`) |
+| `ratatui-image` | 12 (crossterm backend, default features off) | `Picker` (`GraphicsDetection::picker`, `RuntimeDetection`), `ProtocolType` (`GraphicsMode::protocol_type`), `Protocol` (`ImageCache`, `place_image`) |
 | `image` | 0.25 (PNG only) | `DynamicImage`, `RgbaImage` (`make_demo_image`, `pixmap_to_image`, `ImageCache::get_or_build_image`) |
 | `tiny-skia` | 0.12 | `Pixmap` (`strokes`, `image_cache`) |
 
@@ -76,7 +76,7 @@ Detection never carries user-facing text: `GraphicsReason` is an enum for the ap
 ### Terminal support matrix
 
 What `detect_stdio` ends up with in each situation. "Explicit" means `Kitty`, `Sixel` or `Iterm2` was
-requested. The query itself is done by ratatui-image 11.
+requested. The query itself is done by ratatui-image 12.
 
 | Situation | `auto` | Explicit protocol | `off` |
 |---|---|---|---|
@@ -84,7 +84,7 @@ requested. The query itself is done by ratatui-image 11.
 | Terminal reports neither kitty nor sixel but looks like iTerm2 (see note 1) | iTerm2, `Detected(Iterm2)` | the requested protocol | off, `Disabled` |
 | Terminal answers and supports sixel only | sixel, `Detected(Sixel)` | the requested protocol | off, `Disabled` |
 | Terminal answers but supports no image protocol | off, `NoImageProtocol` | the requested protocol, cell size from the query or the window | off, `Disabled` |
-| Terminal does not answer within `QUERY_TIMEOUT` (see note 2) | usually off, `NoImageProtocol`; iTerm2 when the environment suggests it | the requested protocol if the window size gives a cell size (`ExplicitWithWindowSize`), else off, `MissingCellSize` | off, `Disabled` |
+| Terminal does not answer within `QUERY_TIMEOUT` (see note 2) | off, `NoImageProtocol` | the requested protocol if the window size gives a cell size (`ExplicitWithWindowSize`), else off, `MissingCellSize` | off, `Disabled` |
 | The query fails with another error | off, `QueryUnavailable` | the requested protocol if the window size gives a cell size, else off, `MissingCellSize` | off, `Disabled` |
 | Inside tmux (`TMUX`) or GNU screen (`STY`) | off, `MultiplexerAuto` (no query is sent) | the query runs and the requested protocol is used as above (see note 4) | off, `Disabled` |
 | Standard input or output is not a terminal | off, `NotTerminal` (no query) | off, `NotTerminal` | off, `Disabled` |
@@ -93,15 +93,15 @@ requested. The query itself is done by ratatui-image 11.
 Notes:
 
 1. Terminals do not announce iTerm2 support in the query. `detect_stdio` counts iTerm2 as supported when
-   ratatui-image chose its iTerm2 protocol. ratatui-image 11.1 does so only when the answer named neither
-   kitty nor sixel, and only from environment variables: `TERM_PROGRAM` containing `iTerm`, `WezTerm`,
+   ratatui-image chose its iTerm2 protocol. ratatui-image 12 does so only when the terminal answered with a
+   font size but named neither kitty nor sixel, and only from environment variables: `TERM_PROGRAM` containing `iTerm`, `WezTerm`,
    `mintty`, `vscode`, `Tabby`, `Hyper`, `rio`, `Bobcat` or `WarpTerminal`, or `LC_TERMINAL` containing
    `iTerm`.
-2. ratatui-image 11 does not report a terminal that stays silent (or answers without capabilities or a font
-   size) as an error; it returns a fallback picker instead. When no font size can be found at all, that
-   picker also drops the kitty and sixel answers. That reaches `decide_graphics` as an answer, so
-   the reason is `NoImageProtocol` (or `Detected(Iterm2)` when the environment suggests iTerm2 and the font
-   size could be read from the system) rather than `QueryUnavailable`.
+2. ratatui-image 12 does not report a terminal that stays silent (or answers without capabilities or a font
+   size) as an error; it returns a halfblocks picker instead, which drops any kitty and sixel answers and
+   does not consult the environment for iTerm2. That reaches `decide_graphics` as an answer with no image
+   protocol, so the reason is `NoImageProtocol` rather than `QueryUnavailable`. (ratatui-image 11 could
+   still pick iTerm2 here from the environment.)
 3. ratatui-image does not query kitty or sixel support when it detects WezTerm (`WEZTERM_EXECUTABLE`) or
    Konsole (`KONSOLE_VERSION`), so `auto` picks iTerm2 there when the environment suggests it, or off
    otherwise.

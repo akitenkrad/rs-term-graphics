@@ -31,7 +31,7 @@ To track unreleased changes, depend on the git repository pinned to a revision:
 term-graphics = { git = "https://github.com/akitenkrad/rs-term-graphics", rev = "<commit-sha>" }
 ```
 
-The public API uses types from `ratatui` 0.30, `ratatui-image` 11, `image` 0.25 and `tiny-skia` 0.12.
+The public API uses types from `ratatui` 0.30, `ratatui-image` 12, `image` 0.25 and `tiny-skia` 0.12.
 Add those crates at the same major versions when your code names their types.
 
 ## Usage
